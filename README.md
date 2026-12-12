@@ -21,6 +21,8 @@ Install Minecraft **26.4**, **Fabric Loader 0.20.1 or newer**, **Fabric API**, a
 
 ## How to use
 
+![How to use Fuse Items](branding/how-to-use.png)
+
 Craft a Fusion Table with four planks and two iron ingots:
 
 ```text
