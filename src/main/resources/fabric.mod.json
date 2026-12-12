@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "fuseitems",
+  "version": "${version}",
+  "name": "Fuse Items",
+  "description": "Fuse any two items together at the Fusion Table.",
+  "authors": [
+    "Prarambha369"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.prarambha.fuseitems.FuseItems"
+    ],
+    "client": [
+      "dev.prarambha.fuseitems.client.FuseItemsClient"
+    ],
+    "fabric-gametest": [
+      "dev.prarambha.fuseitems.block.FusionGameTests"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

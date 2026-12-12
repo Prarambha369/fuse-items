@@ -1,0 +1,6 @@
+{
+  "block.fuseitems.fusion_table": "Fusion Table",
+  "item.fuseitems.fused_item": "Fused Item",
+  "tooltip.fuseitems.parts": "Fused parts:",
+  "tooltip.fuseitems.swap": "Sneak + right-click to swap the active part."
+}

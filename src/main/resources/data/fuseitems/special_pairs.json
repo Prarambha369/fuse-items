@@ -1,0 +1,10 @@
+[
+  {
+    "item": "minecraft:feather",
+    "effect": "slow_falling"
+  },
+  {
+    "item": "minecraft:torch",
+    "effect": "night_vision"
+  }
+]

@@ -1,0 +1,147 @@
+package dev.prarambha.fuseitems.item;
+
+import dev.prarambha.fuseitems.logic.FusionData;
+import dev.prarambha.fuseitems.logic.SpecialPairs;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+
+import java.util.Optional;
+import java.util.function.Consumer;
+
+public final class FusedItem extends Item {
+    public FusedItem(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        var customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData == null) {
+            return Component.translatable("item.fuseitems.fused_item");
+        }
+        var tag = customData.copyTag();
+        return Component.literal(tag.getStringOr("firstName", "Item") + "-"
+                + tag.getStringOr("secondName", "Item"));
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+                                Consumer<Component> tooltip, TooltipFlag flag) {
+        tooltip.accept(Component.translatable("tooltip.fuseitems.parts"));
+        var customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            var tag = customData.copyTag();
+            tooltip.accept(Component.literal("- " + tag.getStringOr("firstName", "Item")));
+            tooltip.accept(Component.literal("- " + tag.getStringOr("secondName", "Item")));
+        }
+        tooltip.accept(Component.translatable("tooltip.fuseitems.swap"));
+    }
+
+    @Override
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        Optional<FusionData.Parts> parts = FusionData.read(stack, level.registryAccess());
+        if (parts.isEmpty()) {
+            return InteractionResult.PASS;
+        }
+        if (player.isShiftKeyDown()) {
+            FusionData.swap(stack, level.registryAccess());
+            return InteractionResult.SUCCESS;
+        }
+        Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+        if (equippable != null) {
+            return equippable.swapWithEquipmentSlot(stack, player);
+        }
+        ItemStack activePart = FusionData.activePart(parts.get());
+        return activePart.getItem().use(level, player, hand);
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        ItemStack stack = context.getItemInHand();
+        Optional<FusionData.Parts> parts = FusionData.read(stack, context.getLevel().registryAccess());
+        if (parts.isEmpty()) {
+            return InteractionResult.PASS;
+        }
+        Player player = context.getPlayer();
+        if (player != null && player.isShiftKeyDown()) {
+            FusionData.swap(stack, context.getLevel().registryAccess());
+            return InteractionResult.SUCCESS;
+        }
+        ItemStack activePart = FusionData.activePart(parts.get());
+        return activePart.getItem().useOn(context);
+    }
+
+    @Override
+    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
+        return FusionData.read(stack, level.registryAccess()).map(parts -> {
+            ItemStack activePart = FusionData.activePart(parts);
+            return activePart.getItem().releaseUsing(stack, level, entity, timeLeft);
+        }).orElse(false);
+    }
+
+    @Override
+    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+        Optional<FusionData.Parts> parts = FusionData.read(stack, level.registryAccess());
+        if (parts.isEmpty()) {
+            return stack;
+        }
+        ItemStack activePart = FusionData.activePart(parts.get());
+        ItemStack result = activePart.getItem().finishUsingItem(stack, level, entity);
+        if (result.isEmpty() && !parts.get().first().isEmpty()) {
+            return parts.get().first().copy();
+        }
+        return result;
+    }
+
+    @Override
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return FusionData.useAnimation(stack);
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+        return FusionData.read(stack, entity.level().registryAccess())
+                .map(parts -> FusionData.activePart(parts).getItem().getUseDuration(stack, entity))
+                .orElse(0);
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, EquipmentSlot slot) {
+        if (!(entity instanceof Player player) || !slot.isArmor()) {
+            return;
+        }
+        Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+        if (equippable == null || equippable.slot() != slot) {
+            return;
+        }
+        var customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData == null) {
+            return;
+        }
+        var tag = customData.copyTag();
+        for (var effect : SpecialPairs.effectsFor(
+                tag.getStringOr("firstId", ""), tag.getStringOr("secondId", ""))) {
+            MobEffectInstance current = player.getEffect(effect);
+            if (current == null || current.getDuration() <= 20) {
+                player.addEffect(new MobEffectInstance(effect, 80, 0, true, false, true));
+            }
+        }
+    }
+}
