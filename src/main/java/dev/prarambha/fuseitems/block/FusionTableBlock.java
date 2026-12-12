@@ -7,6 +7,7 @@ import dev.prarambha.fuseitems.logic.FusionMath;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
@@ -47,11 +48,13 @@ public final class FusionTableBlock extends Block implements EntityBlock {
         if (held.is(FuseItems.FUSED_ITEM)) {
             Optional<FusionData.Parts> decoded = FusionData.read(held, level.registryAccess());
             if (decoded.isEmpty()) {
+                player.sendOverlayMessage(Component.translatable("message.fuseitems.invalid_fused"));
                 return InteractionResult.FAIL;
             }
             FusionData.Parts parts = decoded.get();
             int damage = held.getDamageValue();
             FusionMath.SplitDurability split = FusionMath.split(damage,
+                    parts.first().getDamageValue(), parts.second().getDamageValue(),
                     parts.first().getMaxDamage(), parts.second().getMaxDamage());
             ItemStack first = parts.first().copy();
             ItemStack second = parts.second().copy();
@@ -64,21 +67,33 @@ public final class FusionTableBlock extends Block implements EntityBlock {
             held.shrink(1);
             give(player, first);
             give(player, second);
+            player.sendOverlayMessage(Component.translatable("message.fuseitems.split",
+                    parts.firstName(), parts.secondName()));
             return InteractionResult.CONSUME;
+        }
+
+        if (!FusionData.isValidPart(held)) {
+            player.sendOverlayMessage(Component.translatable("message.fuseitems.unsupported_item"));
+            return InteractionResult.FAIL;
         }
 
         if (table.getFirstInput().isEmpty()) {
             ItemStack stored = held.copyWithCount(1);
             held.shrink(1);
             table.setFirstInput(stored);
+            player.sendOverlayMessage(Component.translatable("message.fuseitems.first_item_inserted",
+                    stored.getHoverName()));
             return InteractionResult.CONSUME;
         }
 
         ItemStack first = table.getFirstInput();
         if (!FusionConfig.allowAnyItems && !isSupported(first, held)) {
+            player.sendOverlayMessage(Component.translatable("message.fuseitems.item_not_supported"));
             return InteractionResult.FAIL;
         }
         if (!player.getAbilities().instabuild && player.experienceLevel < FusionConfig.xpCost) {
+            player.sendOverlayMessage(Component.translatable("message.fuseitems.xp_required",
+                    FusionConfig.xpCost));
             return InteractionResult.FAIL;
         }
         if (!player.getAbilities().instabuild) {
@@ -90,6 +105,8 @@ public final class FusionTableBlock extends Block implements EntityBlock {
         ItemStack fused = FusionData.create(first, second, level.registryAccess());
         table.setFirstInput(ItemStack.EMPTY);
         give(player, fused);
+        player.sendOverlayMessage(Component.translatable("message.fuseitems.fused",
+                first.getHoverName(), second.getHoverName()));
         return InteractionResult.CONSUME;
     }
 
@@ -105,6 +122,8 @@ public final class FusionTableBlock extends Block implements EntityBlock {
         }
         give(player, pending.copy());
         table.setFirstInput(ItemStack.EMPTY);
+        player.sendOverlayMessage(Component.translatable("message.fuseitems.pending_returned",
+                pending.getHoverName()));
         return InteractionResult.CONSUME;
     }
 

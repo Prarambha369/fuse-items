@@ -27,9 +27,12 @@ public final class FusionMath {
         return second == UseAction.NONE ? new UseSelection(false, first) : new UseSelection(true, second);
     }
 
-    public static SplitDurability split(int fusedDamage, int firstMaxDamage, int secondMaxDamage) {
-        int sharedPenalty = Math.max(1, fusedDamage / 2 + 1);
-        return new SplitDurability(Math.min(Math.max(0, firstMaxDamage - 1), sharedPenalty),
-                Math.min(Math.max(0, secondMaxDamage - 1), sharedPenalty));
+    public static SplitDurability split(int fusedDamage, int firstDamage, int secondDamage,
+                                        int firstMaxDamage, int secondMaxDamage) {
+        int initialDamage = Math.max(0, firstDamage) + Math.max(0, secondDamage);
+        int sharedPenalty = Math.max(1, Math.max(0, fusedDamage - initialDamage) / 2 + 1);
+        return new SplitDurability(
+                Math.min(Math.max(0, firstMaxDamage - 1), Math.max(0, firstDamage) + sharedPenalty),
+                Math.min(Math.max(0, secondMaxDamage - 1), Math.max(0, secondDamage) + sharedPenalty));
     }
 }

@@ -29,7 +29,8 @@ class FusionMathTest {
 
     @Test
     void splitReturnsBothPartsWithBoundedDamage() {
-        assertEquals(new FusionMath.SplitDurability(21, 21), FusionMath.split(40, 100, 200));
-        assertEquals(new FusionMath.SplitDurability(9, 9), FusionMath.split(999, 10, 10));
+        assertEquals(new FusionMath.SplitDurability(25, 16), FusionMath.split(40, 12, 3, 100, 200));
+        assertEquals(new FusionMath.SplitDurability(9, 9), FusionMath.split(999, 2, 3, 10, 10));
+        assertEquals(new FusionMath.SplitDurability(0, 0), FusionMath.split(0, 0, 0, 0, 0));
     }
 }

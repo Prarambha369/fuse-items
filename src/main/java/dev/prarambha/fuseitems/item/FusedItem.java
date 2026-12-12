@@ -14,12 +14,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -62,6 +64,9 @@ public final class FusedItem extends Item {
         }
         if (player.isShiftKeyDown()) {
             FusionData.swap(stack, level.registryAccess());
+            FusionData.read(stack, level.registryAccess()).ifPresent(swapped ->
+                    player.sendOverlayMessage(Component.translatable("message.fuseitems.swapped",
+                            FusionData.activePart(swapped).getHoverName())));
             return InteractionResult.SUCCESS;
         }
         Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
@@ -82,9 +87,33 @@ public final class FusedItem extends Item {
         Player player = context.getPlayer();
         if (player != null && player.isShiftKeyDown()) {
             FusionData.swap(stack, context.getLevel().registryAccess());
+            FusionData.read(stack, context.getLevel().registryAccess()).ifPresent(swapped ->
+                    player.sendOverlayMessage(Component.translatable("message.fuseitems.swapped",
+                            FusionData.activePart(swapped).getHoverName())));
             return InteractionResult.SUCCESS;
         }
-        ItemStack activePart = FusionData.activePart(parts.get());
+        ItemStack activePart = useOnPart(parts.get());
+        if (activePart.getItem() instanceof BlockItem && player != null) {
+            player.setItemInHand(context.getHand(), activePart.copy());
+            InteractionResult result = activePart.getItem().useOn(
+                    new UseOnContext(player, context.getHand(), new BlockHitResult(
+                            context.getClickLocation(), context.getClickedFace(),
+                            context.getClickedPos(), context.isInside())));
+            ItemStack remainder = player.getItemInHand(context.getHand());
+            if (result.consumesAction()) {
+                if (player.getAbilities().instabuild && !remainder.isEmpty()) {
+                    player.setItemInHand(context.getHand(), stack);
+                } else {
+                    if (!remainder.isEmpty() && !player.getInventory().add(remainder)) {
+                        player.drop(remainder, false, net.minecraft.util.Prediction.SERVER_ONLY);
+                    }
+                    player.setItemInHand(context.getHand(), inactivePart(parts.get(), activePart).copy());
+                }
+            } else {
+                player.setItemInHand(context.getHand(), stack);
+            }
+            return result;
+        }
         return activePart.getItem().useOn(context);
     }
 
@@ -104,10 +133,28 @@ public final class FusedItem extends Item {
         }
         ItemStack activePart = FusionData.activePart(parts.get());
         ItemStack result = activePart.getItem().finishUsingItem(stack, level, entity);
-        if (result.isEmpty() && !parts.get().first().isEmpty()) {
-            return parts.get().first().copy();
+        if (result.isEmpty()) {
+            return inactivePart(parts.get(), activePart).copy();
         }
         return result;
+    }
+
+    private static ItemStack useOnPart(FusionData.Parts parts) {
+        ItemStack activePart = FusionData.activePart(parts);
+        if (activePart.getItem() instanceof BlockItem) {
+            return activePart;
+        }
+        if (parts.first().getItem() instanceof BlockItem) {
+            return parts.first();
+        }
+        if (parts.second().getItem() instanceof BlockItem) {
+            return parts.second();
+        }
+        return activePart;
+    }
+
+    private static ItemStack inactivePart(FusionData.Parts parts, ItemStack activePart) {
+        return activePart == parts.first() ? parts.second() : parts.first();
     }
 
     @Override

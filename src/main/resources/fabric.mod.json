@@ -17,6 +17,9 @@
     "client": [
       "dev.prarambha.fuseitems.client.FuseItemsClient"
     ],
+    "fabric-client-gametest": [
+      "dev.prarambha.fuseitems.client.FusedItemClientGameTest"
+    ],
     "fabric-gametest": [
       "dev.prarambha.fuseitems.block.FusionGameTests"
     ]

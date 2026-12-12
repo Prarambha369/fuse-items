@@ -2,5 +2,14 @@
   "block.fuseitems.fusion_table": "Fusion Table",
   "item.fuseitems.fused_item": "Fused Item",
   "tooltip.fuseitems.parts": "Fused parts:",
-  "tooltip.fuseitems.swap": "Sneak + right-click to swap the active part."
+  "tooltip.fuseitems.swap": "Sneak + right-click to swap the active part.",
+  "message.fuseitems.first_item_inserted": "Stored %s. Add a second item to fuse.",
+  "message.fuseitems.fused": "Fused %s and %s.",
+  "message.fuseitems.split": "Split %s and %s.",
+  "message.fuseitems.pending_returned": "Returned %s from the Fusion Table.",
+  "message.fuseitems.unsupported_item": "Air, books, shulker boxes, and fused items cannot be inserted.",
+  "message.fuseitems.invalid_fused": "This fused item is invalid and cannot be split.",
+  "message.fuseitems.item_not_supported": "At least one item must be damageable or have a use action.",
+  "message.fuseitems.xp_required": "You need %s experience levels to fuse these items.",
+  "message.fuseitems.swapped": "Active part: %s"
 }

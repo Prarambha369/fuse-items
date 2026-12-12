@@ -29,6 +29,11 @@ loom {
             server()
             systemProperties.put('fabric-api.gametest', 'true')
         }
+
+        clientGameTest {
+            client()
+            systemProperties.put('fabric.client.gametest', 'true')
+        }
     }
 
     mods {

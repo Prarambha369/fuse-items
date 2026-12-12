@@ -16,6 +16,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Tool;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.nbt.Tag;
@@ -35,6 +37,9 @@ public final class FusionData {
     }
 
     public static ItemStack create(ItemStack first, ItemStack second, HolderLookup.Provider registries) {
+        if (!isValidPart(first) || !isValidPart(second)) {
+            throw new IllegalArgumentException("Fusion parts must be non-empty supported items");
+        }
         ItemStack fused = new ItemStack(FuseItems.FUSED_ITEM);
         ItemStack activePart = activePart(first, second);
         fused.applyComponents(activePart.getComponents());
@@ -48,13 +53,19 @@ public final class FusionData {
         tag.putString("secondId", BuiltInRegistries.ITEM.getKey(second.getItem()).toString());
         tag.putString("useAnimation", activePart.getUseAnimation().name());
         fused.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        applyCombinedComponents(fused, first, second, 0,
-                FusionMath.combine(stats(first), stats(second), FusionConfig.damageCap));
+        FusionMath.Stats combinedStats = FusionMath.combine(
+                stats(first), stats(second), FusionConfig.damageCap);
+        int initialDamage = (int) Math.min(combinedStats.durability() - 1L,
+                (long) first.getDamageValue() + second.getDamageValue());
+        applyCombinedComponents(fused, first, second, initialDamage, combinedStats);
         fused.setCount(1);
         return fused;
     }
 
     public static Optional<Parts> read(ItemStack fused, HolderLookup.Provider registries) {
+        if (!fused.is(FuseItems.FUSED_ITEM)) {
+            return Optional.empty();
+        }
         CustomData customData = fused.get(DataComponents.CUSTOM_DATA);
         if (customData == null) {
             return Optional.empty();
@@ -63,12 +74,23 @@ public final class FusionData {
         CompoundTag tag = customData.copyTag();
         Optional<ItemStack> first = decodeStack(tag.getCompound("first").orElse(new CompoundTag()), registries);
         Optional<ItemStack> second = decodeStack(tag.getCompound("second").orElse(new CompoundTag()), registries);
-        if (first.isEmpty() || second.isEmpty() || first.get().isEmpty() || second.get().isEmpty()) {
+        if (first.isEmpty() || second.isEmpty()
+                || !isValidPart(first.get()) || !isValidPart(second.get())) {
             return Optional.empty();
         }
         return Optional.of(new Parts(first.get(), second.get(),
                 tag.getStringOr("firstName", "Item"), tag.getStringOr("secondName", "Item"),
                 tag.getStringOr("firstId", ""), tag.getStringOr("secondId", "")));
+    }
+
+    public static boolean isValidPart(ItemStack stack) {
+        return !stack.isEmpty() && !stack.is(FuseItems.FUSED_ITEM)
+                && !stack.is(ItemTags.SHULKER_BOXES)
+                && !stack.is(Items.BOOK)
+                && !stack.is(Items.WRITABLE_BOOK)
+                && !stack.is(Items.WRITTEN_BOOK)
+                && !stack.is(Items.ENCHANTED_BOOK)
+                && !stack.is(Items.KNOWLEDGE_BOOK);
     }
 
     public static void swap(ItemStack fused, HolderLookup.Provider registries) {

@@ -8,7 +8,7 @@ Fuse any two items into one versatile tool at the Fusion Table—and split them 
 
 ## Features
 
-- Fuse item stacks into a single item that retains both complete source stacks.
+- Fuse any two eligible items (including tools, weapons, armor, food, and blocks) into one item; only one item from each input stack is consumed, and both source items are retained.
 - Combine mining rules, attack attributes, and enchantments; fused items display both source item models without pair-specific art.
 - Use both parts: the fused item selects an available use action, and sneak-right-click swaps the active part.
 - Share durability while fused; splitting returns both parts with a small durability penalty.
@@ -29,7 +29,7 @@ P P
  I
 ```
 
-`P` is any plank and `I` is an iron ingot. In a pinch, give yourself a table with the vanilla command `/give @s fuseitems:fusion_table`. There are no custom commands.
+`P` is any plank and `I` is an iron ingot. In a pinch, give yourself a table with the vanilla command `/give @s fuseitems:fusion_table`. There are no custom commands. Empty stacks, books, shulker boxes, and fused items are not accepted as fusion inputs; a fused item is split at the table instead.
 
 1. Right-click the table while holding the first item.
 2. Right-click it again while holding the second item. The fused item goes into your inventory; fusion costs 3 XP levels by default (creative players pay no XP).
