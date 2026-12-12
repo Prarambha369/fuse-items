@@ -4,6 +4,7 @@
   "version": "${version}",
   "name": "Fuse Items",
   "description": "Fuse any two items together at the Fusion Table.",
+  "icon": "assets/fuseitems/icon.png",
   "authors": [
     "Prarambha369"
   ],

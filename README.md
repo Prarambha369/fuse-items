@@ -1,51 +1,55 @@
+<p align="center">
+  <img src="branding/banner.png" alt="Fuse Items — merge tools, keep both" width="100%">
+</p>
+
 # Fuse Items
 
-Fuse Items is an original Fabric mod for Minecraft 26.4. Use the Fusion Table to
-combine any two item stacks into one persistent fused item, or put a fused item
-back on the table to split it (with a durability penalty).
+Fuse any two items into one versatile tool at the Fusion Table—and split them back whenever you need.
 
-## Run
+## Features
 
-Use Java 25 or newer and run:
+- Fuse item stacks into a single item that retains both complete source stacks.
+- Combine mining rules, attack attributes, and enchantments; fused items display both source item models without pair-specific art.
+- Use both parts: the fused item selects an available use action, and sneak-right-click swaps the active part.
+- Share durability while fused; splitting returns both parts with a small durability penalty.
+- Combine matching armor attributes. Armor paired with a feather grants slow falling; armor paired with a torch grants night vision.
+- Tune the default XP cost, attack-damage cap, and item restrictions in `config/fuseitems.properties`.
 
-```sh
-./gradlew runClient
+## Install
+
+Install Minecraft **26.4**, **Fabric Loader 0.20.1 or newer**, **Fabric API**, and **Java 25 or newer**. Place `fuseitems-1.0.0.jar` in your Minecraft `mods` folder and launch the Fabric profile.
+
+## How to use
+
+Craft a Fusion Table with four planks and two iron ingots:
+
+```text
+PIP
+P P
+ I
 ```
 
-The mod jar is created at `build/libs/fuseitems-1.0.0.jar`.
+`P` is any plank and `I` is an iron ingot. In a pinch, give yourself a table with the vanilla command `/give @s fuseitems:fusion_table`. There are no custom commands.
 
-## Fusion Table
+1. Right-click the table while holding the first item.
+2. Right-click it again while holding the second item. The fused item goes into your inventory; fusion costs 3 XP levels by default (creative players pay no XP).
+3. Use the fused item as usual. Sneak-right-click to swap the active part.
+4. Right-click the table while holding a fused item to split it back into its two parts.
 
-Craft a Fusion Table with four planks and two iron ingots in the center column.
-Right-click it while holding an item to insert the first part;
-right-click again with a second item to receive the fused item. Right-click the
-table while holding a fused item to split it. Fusing costs 3 XP levels by
-default; creative players are exempt.
+Right-click the table with an empty hand to retrieve a first item that is waiting to be fused. By default any items can be fused; set `allowAnyItems=false` in `config/fuseitems.properties` to require a damageable item or an item with a use action. `xpCost` sets the fusion cost, while `damageCap` limits the combined attack-damage bonus.
 
-The mod writes `config/fuseitems.properties` on first launch. `damageCap` limits
-the fused item's bonus attack damage, `xpCost` sets the fusion cost, and
-`allowAnyItems` toggles the chaos mode (enabled by default).
+## Build from source
 
-Fused items retain both complete item stacks as data and expose the second
-part's use action. Sneak-right-click swaps the active part. Durability is shared
-while fused; splitting gives both parts a small damage penalty.
-
-Mining rules, attack modifiers, and enchantments from both parts are combined;
-attack-damage bonuses are capped by the config. Matching armor pieces combine
-their armor attributes. Armor fused with a feather grants slow falling, and
-armor fused with a torch grants night vision while worn. These special pairs
-are listed in `data/fuseitems/special_pairs.json`.
-
-Fused items dynamically overlay the two source item models in the inventory and
-in hand, so each combination does not need its own texture. The table uses
-right-click insertion rather than a separate GUI.
-
-## Build and tests
+Use Java 25 or newer:
 
 ```sh
 ./gradlew build
 ./gradlew runGameTest
+./gradlew runClient
 ```
 
-The game test exercises table insertion, fusion, combined use/tool behavior, and
-splitting for sword+bow and pickaxe+axe.
+The mod jar is `build/libs/fuseitems-1.0.0.jar`. GameTests cover table fusion and splitting for sword-plus-bow and pickaxe-plus-axe.
+
+## License
+
+All Rights Reserved.
