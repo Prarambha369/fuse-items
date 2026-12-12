@@ -52,4 +52,4 @@ The mod jar is `build/libs/fuseitems-1.0.0.jar`. GameTests cover table fusion an
 
 ## License
 
-All Rights Reserved.
+MIT. See [LICENSE](LICENSE).
