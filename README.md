@@ -2,6 +2,10 @@
   <img src="branding/banner.png" alt="Fuse Items — merge tools, keep both" width="100%">
 </p>
 
+[![Modrinth](https://img.shields.io/modrinth/dt/fuse-items?logo=modrinth&label=Modrinth)](https://modrinth.com/mod/fuse-items)
+
+Download on Modrinth: https://modrinth.com/mod/fuse-items
+
 # Fuse Items
 
 Fuse any two items into one versatile tool at the Fusion Table—and split them back whenever you need.
@@ -22,10 +26,6 @@ Install Minecraft **26.4**, **Fabric Loader 0.20.1 or newer**, **Fabric API**, a
 ## How to use
 
 ![How to use Fuse Items](branding/how-to-use.png)
-
-[![Modrinth](https://img.shields.io/modrinth/dt/fuse-items?logo=modrinth&label=Modrinth)](https://modrinth.com/mod/fuse-items)
-
-Download on Modrinth: https://modrinth.com/mod/fuse-items
 
 Craft a Fusion Table with four planks and two iron ingots:
 
