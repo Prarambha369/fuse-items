@@ -43,6 +43,9 @@ public final class FusionData {
         ItemStack fused = new ItemStack(FuseItems.FUSED_ITEM);
         ItemStack activePart = activePart(first, second);
         fused.applyComponents(activePart.getComponents());
+        // Copying the active part's components also copies its item model, which would make the
+        // fused stack render as that one part. The fused model is what draws both parts.
+        fused.set(DataComponents.ITEM_MODEL, FuseItems.id("fused_item"));
 
         CompoundTag tag = new CompoundTag();
         tag.put("first", encodeStack(first, registries));
@@ -118,6 +121,7 @@ public final class FusionData {
         ItemStack activePart = activePart(parts.get());
         tag.putString("useAnimation", activePart.getUseAnimation().name());
         fused.applyComponents(activePart.getComponents());
+        fused.set(DataComponents.ITEM_MODEL, FuseItems.id("fused_item"));
         fused.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         applyCombinedComponents(fused, parts.get().first(), parts.get().second(), damage,
                 FusionMath.combine(stats(parts.get().first()), stats(parts.get().second()), FusionConfig.damageCap));

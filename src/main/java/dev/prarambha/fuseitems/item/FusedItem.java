@@ -171,7 +171,9 @@ public final class FusedItem extends Item {
 
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, EquipmentSlot slot) {
-        if (!(entity instanceof Player player) || !slot.isArmor()) {
+        // Inventory.tick passes a null slot for items that are merely carried, so the
+        // slot has to be null-checked before asking whether it is an armor slot.
+        if (!(entity instanceof Player player) || slot == null || !slot.isArmor()) {
             return;
         }
         Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
