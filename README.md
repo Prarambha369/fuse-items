@@ -64,6 +64,11 @@ Use Java 25 or newer:
 
 The mod jar is `build/libs/fuseitems-1.0.1.jar`. GameTests cover table fusion and splitting for sword-plus-bow and pickaxe-plus-axe.
 
+## More mods by me
+
+- **[Chikem Mod](https://modrinth.com/mod/chikem-mod)**: ride chickens with special powers. [Source](https://github.com/Prarambha369/chikemMod)
+- **[Realistic Body](https://modrinth.com/mod/realistic-body)**: your body changes with what you eat and how you get hurt. [Source](https://github.com/Prarambha369/realistic-body)
+
 ## Changelog
 
 - **1.0.1**: Fix crash when carrying a fused item; fused items now show both halves and list their parts.
