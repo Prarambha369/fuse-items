@@ -21,7 +21,7 @@ Fuse any two items into one versatile tool at the Fusion Table—and split them 
 
 ## Install
 
-Install Minecraft **26.4**, **Fabric Loader 0.20.1 or newer**, **Fabric API**, and **Java 25 or newer**. Place `fuseitems-1.0.0.jar` in your Minecraft `mods` folder and launch the Fabric profile.
+Install Minecraft **26.4**, **Fabric Loader 0.20.1 or newer**, **Fabric API**, and **Java 25 or newer**. Place `fuseitems-1.0.1.jar` in your Minecraft `mods` folder and launch the Fabric profile.
 
 ## How to use
 
@@ -44,6 +44,14 @@ P P
 
 Right-click the table with an empty hand to retrieve a first item that is waiting to be fused. By default any items can be fused; set `allowAnyItems=false` in `config/fuseitems.properties` to require a damageable item or an item with a use action. `xpCost` sets the fusion cost, while `damageCap` limits the combined attack-damage bonus.
 
+## Screenshots
+
+| Tooltip | Inventory |
+| --- | --- |
+| ![Fused item tooltip listing both parts](branding/screenshots/fused-item-tooltip.png) | ![Fused items in the inventory](branding/screenshots/fused-items-inventory.png) |
+| **First person** | **Drawing the bow** |
+| ![Fused item held in first person](branding/screenshots/fused-item-first-person.png) | ![Drawing a fused bow](branding/screenshots/fused-item-bow-drawing.png) |
+
 ## Build from source
 
 Use Java 25 or newer:
@@ -54,7 +62,11 @@ Use Java 25 or newer:
 ./gradlew runClient
 ```
 
-The mod jar is `build/libs/fuseitems-1.0.0.jar`. GameTests cover table fusion and splitting for sword-plus-bow and pickaxe-plus-axe.
+The mod jar is `build/libs/fuseitems-1.0.1.jar`. GameTests cover table fusion and splitting for sword-plus-bow and pickaxe-plus-axe.
+
+## Changelog
+
+- **1.0.1**: Fix crash when carrying a fused item; fused items now show both halves and list their parts.
 
 ## License
 
