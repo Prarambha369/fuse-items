@@ -63,6 +63,8 @@ public final class FusionGameTests {
         helper.assertTrue(pickaxeAxe.getDestroySpeed(Blocks.OAK_LOG.defaultBlockState())
                         >= new ItemStack(Items.WOODEN_AXE).getDestroySpeed(Blocks.OAK_LOG.defaultBlockState()),
                 "Pickaxe-axe fusion should preserve axe mining speed");
+        helper.assertTrue(Math.abs(attackSpeed(pickaxeAxe) - attackSpeed(new ItemStack(Items.WOODEN_PICKAXE))) < 0.001,
+                "Pickaxe-axe should keep the faster part's attack speed instead of summing penalties");
         split(fixture, pickaxeAxe, Items.WOODEN_PICKAXE, Items.WOODEN_AXE);
         helper.succeed();
     }
@@ -280,6 +282,17 @@ public final class FusionGameTests {
         }
         return modifiers.modifiers().stream()
                 .filter(entry -> entry.attribute().equals(Attributes.ATTACK_DAMAGE))
+                .mapToDouble(entry -> entry.modifier().amount())
+                .sum();
+    }
+
+    private static double attackSpeed(ItemStack stack) {
+        var modifiers = stack.get(DataComponents.ATTRIBUTE_MODIFIERS);
+        if (modifiers == null) {
+            return 0;
+        }
+        return modifiers.modifiers().stream()
+                .filter(entry -> entry.attribute().equals(Attributes.ATTACK_SPEED))
                 .mapToDouble(entry -> entry.modifier().amount())
                 .sum();
     }

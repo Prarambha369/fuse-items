@@ -21,7 +21,7 @@ Fuse any two items into one versatile tool at the Fusion Table—and split them 
 
 ## Install
 
-Install Minecraft **26.4**, **Fabric Loader 0.20.1 or newer**, **Fabric API**, and **Java 25 or newer**. Place `fuseitems-1.0.1.jar` in your Minecraft `mods` folder and launch the Fabric profile.
+Install Minecraft **26.4**, **Fabric Loader 0.20.1 or newer**, **Fabric API**, and **Java 25 or newer**. Place `fuseitems-1.0.2.jar` in your Minecraft `mods` folder and launch the Fabric profile.
 
 ## How to use
 
@@ -62,7 +62,7 @@ Use Java 25 or newer:
 ./gradlew runClient
 ```
 
-The mod jar is `build/libs/fuseitems-1.0.1.jar`. GameTests cover table fusion and splitting for sword-plus-bow and pickaxe-plus-axe.
+The mod jar is `build/libs/fuseitems-1.0.2.jar`. GameTests cover table fusion and splitting for sword-plus-bow and pickaxe-plus-axe.
 
 ## More mods by me
 
@@ -71,6 +71,7 @@ The mod jar is `build/libs/fuseitems-1.0.1.jar`. GameTests cover table fusion an
 
 ## Changelog
 
+- **1.0.2**: Fusing two tools no longer drops attack speed to zero; the fused item keeps the faster part's attack speed.
 - **1.0.1**: Fix crash when carrying a fused item; fused items now show both halves and list their parts.
 
 ## License

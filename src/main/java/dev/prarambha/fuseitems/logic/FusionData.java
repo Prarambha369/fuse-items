@@ -211,11 +211,16 @@ public final class FusionData {
 
         ItemAttributeModifiers.Builder merged = ItemAttributeModifiers.builder();
         Map<EquipmentSlotGroup, Double> attackDamage = new EnumMap<>(EquipmentSlotGroup.class);
+        Map<EquipmentSlotGroup, Double> attackSpeed = new EnumMap<>(EquipmentSlotGroup.class);
         int index = 0;
         for (ItemAttributeModifiers modifiers : List.of(firstModifiers, secondModifiers)) {
             for (ItemAttributeModifiers.Entry entry : modifiers.modifiers()) {
                 if (entry.attribute().equals(Attributes.ATTACK_DAMAGE)) {
                     attackDamage.merge(entry.slot(), entry.modifier().amount(), Double::sum);
+                } else if (entry.attribute().equals(Attributes.ATTACK_SPEED)) {
+                    // Summing two tool penalties (pickaxe -2.8, axe -3) drops attack speed to 0, so
+                    // the item never recharges an attack. Keep the faster part's speed instead.
+                    attackSpeed.merge(entry.slot(), entry.modifier().amount(), Math::max);
                 } else {
                     AttributeModifier modifier = entry.modifier();
                     Identifier id = FuseItems.id("part" + index++ + "_modifier");
@@ -230,6 +235,9 @@ public final class FusionData {
         attackDamage.forEach((slot, amount) -> merged.add(Attributes.ATTACK_DAMAGE,
                 new AttributeModifier(FuseItems.id("attack_damage_" + slot.getSerializedName()),
                         amount * damageScale, AttributeModifier.Operation.ADD_VALUE), slot));
+        attackSpeed.forEach((slot, amount) -> merged.add(Attributes.ATTACK_SPEED,
+                new AttributeModifier(FuseItems.id("attack_speed_" + slot.getSerializedName()),
+                        amount, AttributeModifier.Operation.ADD_VALUE), slot));
         fused.set(DataComponents.ATTRIBUTE_MODIFIERS, merged.build());
     }
 

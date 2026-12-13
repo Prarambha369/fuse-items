@@ -93,14 +93,6 @@ public final class FusedItemClientGameTest implements FabricClientGameTest {
             // Let the action bar messages from the fusions fade before taking screenshots.
             context.waitTicks(70);
 
-            // TEMP: control shot with a plain vanilla bow at the same camera angle.
-            giveHeldItem(context, server, Items.BOW);
-            context.getInput().lookAt(tablePos);
-            context.waitTicks(5);
-            context.takeScreenshot(TestScreenshotOptions.of("control-vanilla-bow")
-                    .disableCounterPrefix()
-                    .withDestinationDir(Path.of("/tmp/opencode")));
-
             // Aim at the table so the shot shows both the fused item and where it came from.
             selectHotbarSlot(context, server, 0);
             context.getInput().lookAt(tablePos);
@@ -160,14 +152,6 @@ public final class FusedItemClientGameTest implements FabricClientGameTest {
             openInventory(context);
             capture(context, "fused-item-after-split");
 
-            // TEMP: control shot with a plain vanilla item in hand.
-            closeScreen(context);
-            selectHotbarSlot(context, server, 0);
-            context.getInput().lookAt(tablePos);
-            context.waitTicks(5);
-            context.takeScreenshot(TestScreenshotOptions.of("debug-vanilla-sword")
-                    .disableCounterPrefix()
-                    .withDestinationDir(Path.of("/tmp/opencode")));
         }
     }
 
@@ -188,6 +172,8 @@ public final class FusedItemClientGameTest implements FabricClientGameTest {
     /** Clears leftover toasts, then captures one README screenshot. */
     private static void capture(ClientGameTestContext context, String name) {
         context.runOnClient(minecraft -> minecraft.gui.toastManager().clear());
+        // Switching slots resets attack strength, which keeps the held item lowered until it recovers.
+        context.waitFor(minecraft -> minecraft.player.getAttackStrengthScale(0.0F) >= 1.0F);
         context.waitTicks(2);
         context.takeScreenshot(screenshot(name));
     }
