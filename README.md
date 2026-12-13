@@ -23,6 +23,10 @@ Install Minecraft **26.4**, **Fabric Loader 0.20.1 or newer**, **Fabric API**, a
 
 ![How to use Fuse Items](branding/how-to-use.png)
 
+[![Modrinth](https://img.shields.io/modrinth/dt/fuse-items?logo=modrinth&label=Modrinth)](https://modrinth.com/mod/fuse-items)
+
+Download on Modrinth: https://modrinth.com/mod/fuse-items
+
 Craft a Fusion Table with four planks and two iron ingots:
 
 ```text
