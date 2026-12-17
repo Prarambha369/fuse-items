@@ -14,14 +14,16 @@ Fuse any two items into one versatile tool at the Fusion Table—and split them 
 
 - Fuse any two eligible items (including tools, weapons, armor, food, and blocks) into one item; only one item from each input stack is consumed, and both source items are retained.
 - Combine mining rules, attack attributes, and enchantments; fused items display both source item models without pair-specific art.
-- Use both parts: the fused item selects an available use action, and sneak-right-click swaps the active part.
+- Use both parts: the fused item selects an available use action, and sneak-right-click swaps the active part. If only one part can be held to use (a sword and a bow, for example), that part is always the one used.
+- Shoot fused bows and crossbows with your own arrows, throw fused tridents and pick them up whole, and block with fused shields.
+- Careful: throwing a fused snowball, ender pearl or similar throwable uses up the whole fused item, including the other part.
 - Share durability while fused; splitting returns both parts with a small durability penalty.
 - Combine matching armor attributes. Armor paired with a feather grants slow falling; armor paired with a torch grants night vision.
 - Tune the default XP cost, attack-damage cap, and item restrictions in `config/fuseitems.properties`.
 
 ## Install
 
-Install Minecraft **26.4**, **Fabric Loader 0.20.1 or newer**, **Fabric API**, and **Java 25 or newer**. Place `fuseitems-1.0.2.jar` in your Minecraft `mods` folder and launch the Fabric profile.
+Install Minecraft **26.4**, **Fabric Loader 0.20.1 or newer**, **Fabric API**, and **Java 25 or newer**. Place `fuseitems-1.0.3.jar` in your Minecraft `mods` folder and launch the Fabric profile.
 
 ## How to use
 
@@ -62,7 +64,7 @@ Use Java 25 or newer:
 ./gradlew runClient
 ```
 
-The mod jar is `build/libs/fuseitems-1.0.2.jar`. GameTests cover table fusion and splitting for sword-plus-bow and pickaxe-plus-axe.
+The mod jar is `build/libs/fuseitems-1.0.3.jar`. GameTests cover table fusion and splitting for sword-plus-bow and pickaxe-plus-axe. `./gradlew runClientGameTest` starts the game and uses fused bows, crossbows, tridents, shields and other held items with the real use key; it also rewrites the screenshots above.
 
 ## More mods by me
 
@@ -71,6 +73,7 @@ The mod jar is `build/libs/fuseitems-1.0.2.jar`. GameTests cover table fusion an
 
 ## Changelog
 
+- **1.0.3**: Fused bows and crossbows now shoot, fused shields block instead of jumping to the off hand, and fused brushes brush. A loaded fused crossbow keeps its arrow when swapped or split.
 - **1.0.2**: Fusing two tools no longer drops attack speed to zero; the fused item keeps the faster part's attack speed.
 - **1.0.1**: Fix crash when carrying a fused item; fused items now show both halves and list their parts.
 

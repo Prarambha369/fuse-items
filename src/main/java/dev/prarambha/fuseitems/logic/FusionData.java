@@ -12,6 +12,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -81,9 +82,19 @@ public final class FusionData {
                 || !isValidPart(first.get()) || !isValidPart(second.get())) {
             return Optional.empty();
         }
+        // Loading a crossbow or emptying a bundle changes the fused stack, not the stored part.
+        ItemStack activePart = activePart(first.get(), second.get());
+        copyIfPresent(DataComponents.CHARGED_PROJECTILES, fused, activePart);
+        copyIfPresent(DataComponents.BUNDLE_CONTENTS, fused, activePart);
         return Optional.of(new Parts(first.get(), second.get(),
                 tag.getStringOr("firstName", "Item"), tag.getStringOr("secondName", "Item"),
                 tag.getStringOr("firstId", ""), tag.getStringOr("secondId", "")));
+    }
+
+    private static <T> void copyIfPresent(DataComponentType<T> type, ItemStack from, ItemStack to) {
+        if (from.has(type) && to.has(type)) {
+            to.set(type, from.get(type));
+        }
     }
 
     public static boolean isValidPart(ItemStack stack) {
@@ -97,34 +108,29 @@ public final class FusionData {
     }
 
     public static void swap(ItemStack fused, HolderLookup.Provider registries) {
-        CustomData customData = fused.get(DataComponents.CUSTOM_DATA);
-        if (customData == null) {
+        Optional<Parts> current = read(fused, registries);
+        if (current.isEmpty()) {
             return;
         }
         int damage = fused.getDamageValue();
-        CompoundTag tag = customData.copyTag();
-        CompoundTag first = tag.getCompoundOrEmpty("first").copy();
+        CompoundTag tag = fused.get(DataComponents.CUSTOM_DATA).copyTag();
         String firstName = tag.getStringOr("firstName", "Item");
         String firstId = tag.getStringOr("firstId", "");
-        tag.put("first", tag.getCompoundOrEmpty("second").copy());
-        tag.put("second", first);
+        ItemStack first = current.get().second();
+        ItemStack second = current.get().first();
+        tag.put("first", encodeStack(first, registries));
+        tag.put("second", encodeStack(second, registries));
         tag.putString("firstName", tag.getStringOr("secondName", "Item"));
         tag.putString("secondName", firstName);
         tag.putString("firstId", tag.getStringOr("secondId", ""));
         tag.putString("secondId", firstId);
-        tag.putString("useAnimation", "NONE");
-        fused.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        Optional<Parts> parts = read(fused, registries);
-        if (parts.isEmpty()) {
-            return;
-        }
-        ItemStack activePart = activePart(parts.get());
+        ItemStack activePart = activePart(first, second);
         tag.putString("useAnimation", activePart.getUseAnimation().name());
         fused.applyComponents(activePart.getComponents());
         fused.set(DataComponents.ITEM_MODEL, FuseItems.id("fused_item"));
         fused.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        applyCombinedComponents(fused, parts.get().first(), parts.get().second(), damage,
-                FusionMath.combine(stats(parts.get().first()), stats(parts.get().second()), FusionConfig.damageCap));
+        applyCombinedComponents(fused, first, second, damage,
+                FusionMath.combine(stats(first), stats(second), FusionConfig.damageCap));
     }
 
     public static ItemStack activePart(Parts parts) {

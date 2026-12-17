@@ -70,7 +70,7 @@ public final class FusedItem extends Item {
             return InteractionResult.SUCCESS;
         }
         Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
-        if (equippable != null) {
+        if (equippable != null && equippable.swappable()) {
             return equippable.swapWithEquipmentSlot(stack, player);
         }
         ItemStack activePart = FusionData.activePart(parts.get());
@@ -115,6 +115,12 @@ public final class FusedItem extends Item {
             return result;
         }
         return activePart.getItem().useOn(context);
+    }
+
+    @Override
+    public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remainingTicks) {
+        FusionData.read(stack, level.registryAccess()).ifPresent(parts ->
+                FusionData.activePart(parts).getItem().onUseTick(level, entity, stack, remainingTicks));
     }
 
     @Override

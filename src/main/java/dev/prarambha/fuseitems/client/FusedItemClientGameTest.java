@@ -14,17 +14,27 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -32,15 +42,16 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Drives a creative singleplayer world through the real Fusion Table interaction and captures the
  * screenshots used by the README.
  *
- * <p>The interaction is performed through the vanilla client player controller
- * ({@code MultiPlayerGameMode}), which is what a right-click ends up calling after the mouse and
- * key bindings have been processed. That keeps the whole network and block behaviour path intact
- * while making the test independent of window focus and of the raw input layer.
+ * <p>Table clicks go through the vanilla client player controller ({@code MultiPlayerGameMode}), so
+ * they do not depend on aiming. Everything the player holds is used by pressing the real use and
+ * sneak keys: a use that the item itself refuses to start must show up here as a failure.
  */
 public final class FusedItemClientGameTest implements FabricClientGameTest {
     private static final Path SCREENSHOT_DIRECTORY = Path.of(System.getProperty("user.dir"))
@@ -51,6 +62,10 @@ public final class FusedItemClientGameTest implements FabricClientGameTest {
     private static final int FIRST_HOTBAR_MENU_SLOT = 36;
     private static final int INVENTORY_IMAGE_WIDTH = 176;
     private static final int INVENTORY_IMAGE_HEIGHT = 166;
+    private static final int ARROWS = 31;
+
+    /** Collected instead of thrown at once, so one broken item does not hide the others. */
+    private final List<String> failures = new ArrayList<>();
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -101,12 +116,15 @@ public final class FusedItemClientGameTest implements FabricClientGameTest {
 
             // The fused sword-bow keeps the bow as its active part, so holding the use button
             // draws it exactly like a vanilla bow.
+            runCommand(server, "item replace entity @a hotbar.3 with arrow " + ARROWS);
             lookAt(context, 180.0F, -45.0F);
-            startUsingHeldItem(context);
-            context.waitTicks(14);
+            context.getInput().holdKey(options -> options.keyUse);
+            context.waitTicks(16);
+            check("table-fused bow draws", isUsing(context, server, ItemUseAnimation.BOW), "");
             capture(context, "fused-item-bow-drawing");
-            stopUsingHeldItem(context);
+            context.getInput().releaseKey(options -> options.keyUse);
             context.waitTicks(3);
+            runCommand(server, "clear @a arrow");
 
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
             context.waitTicks(5);
@@ -125,13 +143,11 @@ public final class FusedItemClientGameTest implements FabricClientGameTest {
             selectHotbarSlot(context, server, 1);
             lookAt(context, -135.0F, -12.0F);
             context.waitTicks(3);
-            sneak(context, server, true);
-            startUsingHeldItem(context);
+            sneakUse(context);
             server.waitFor(state -> FusionData.read(heldItem(state), state.overworld().registryAccess())
                     .map(parts -> parts.first().is(Items.DIAMOND_AXE)
                             && parts.second().is(Items.DIAMOND_PICKAXE))
                     .orElse(false));
-            sneak(context, server, false);
             context.waitTicks(3);
             capture(context, "fused-item-after-swap");
 
@@ -151,7 +167,235 @@ public final class FusedItemClientGameTest implements FabricClientGameTest {
 
             openInventory(context);
             capture(context, "fused-item-after-split");
+            closeScreen(context);
 
+            checkBow(context, server);
+            checkCrossbow(context, server);
+            checkTrident(context, server);
+            checkOtherHeldUses(context, server);
+        }
+        if (!failures.isEmpty()) {
+            throw new AssertionError("Held use failures:\n" + String.join("\n", failures));
+        }
+    }
+
+    private void checkBow(ClientGameTestContext context, TestServerContext server) {
+        equip(context, server, level -> new ItemStack(Items.BOW), ARROWS, 0, GameType.SURVIVAL);
+        checkShot("vanilla bow", shoot(context, server, ItemUseAnimation.BOW), 1, 1);
+
+        PartFactory sword = level -> enchanted(level, Items.DIAMOND_SWORD, Enchantments.LOOTING, 2);
+        PartFactory bow = level -> enchanted(level, Items.BOW, Enchantments.PUNCH, 1);
+        PartFactory swordBow = fused(sword, bow);
+        equip(context, server, swordBow, ARROWS, 0, GameType.SURVIVAL);
+        checkShot("fused bow", shoot(context, server, ItemUseAnimation.BOW), 1, 1);
+        checkParts(server, "fused bow", sword, bow);
+        sneakUse(context);
+        checkParts(server, "swapped bow", bow, sword);
+        checkShot("swapped bow", shoot(context, server, ItemUseAnimation.BOW), 1, 1);
+        checkParts(server, "swapped bow after shot", bow, sword);
+
+        equip(context, server, swordBow, 0, ARROWS, GameType.SURVIVAL);
+        checkShot("fused bow, offhand arrows", shoot(context, server, ItemUseAnimation.BOW), 1, 1);
+
+        equip(context, server, fused(sword, level -> enchanted(level, Items.BOW, Enchantments.INFINITY, 1)),
+                1, 0, GameType.SURVIVAL);
+        checkShot("fused Infinity bow", shoot(context, server, ItemUseAnimation.BOW), 0, 1);
+
+        equip(context, server, swordBow, 0, 0, GameType.CREATIVE);
+        checkShot("fused bow, creative without arrows", shoot(context, server, ItemUseAnimation.BOW), 0, 0);
+
+        equip(context, server, swordBow, 0, 0, GameType.SURVIVAL);
+        Shot empty = shoot(context, server, ItemUseAnimation.BOW);
+        check("fused bow without arrows does nothing",
+                !empty.started() && empty.damage() == 0 && empty.durabilityUsed() == 0, empty);
+    }
+
+    private void checkCrossbow(ClientGameTestContext context, TestServerContext server) {
+        PartFactory sword = level -> enchanted(level, Items.DIAMOND_SWORD, Enchantments.LOOTING, 2);
+        PartFactory crossbow = level -> new ItemStack(Items.CROSSBOW);
+        for (boolean fuse : new boolean[]{false, true}) {
+            String name = fuse ? "fused crossbow" : "vanilla crossbow";
+            equip(context, server, fuse ? fused(sword, crossbow) : crossbow, ARROWS, 0, GameType.SURVIVAL);
+            Shot load = shoot(context, server, ItemUseAnimation.CROSSBOW);
+            check(name + " loads one arrow", load.started() && load.arrowsUsed() == 1 && load.damage() == 0
+                    && server.computeOnServer(state -> CrossbowItem.isCharged(heldItem(state))), load);
+            if (fuse) {
+                sneakUse(context);
+                sneakUse(context);
+                check("fused crossbow stays loaded after swapping twice",
+                        server.computeOnServer(state -> CrossbowItem.isCharged(heldItem(state))), "");
+            }
+            Shot shot = shoot(context, server, null);
+            check(name + " shoots", shot.damage() > 0 && shot.arrowsUsed() == 0 && shot.durabilityUsed() == 1
+                    && !server.computeOnServer(state -> CrossbowItem.isCharged(heldItem(state))), shot);
+        }
+        checkParts(server, "fused crossbow after shot", sword, crossbow);
+    }
+
+    private void checkTrident(ClientGameTestContext context, TestServerContext server) {
+        PartFactory sword = level -> enchanted(level, Items.DIAMOND_SWORD, Enchantments.LOOTING, 2);
+        for (var enchantment : List.of(Enchantments.IMPALING, Enchantments.LOYALTY)) {
+            PartFactory trident = level -> enchanted(level, Items.TRIDENT, enchantment, 3);
+            String name = "fused trident with " + enchantment.identifier().getPath();
+            equip(context, server, fused(sword, trident), 0, 0, GameType.SURVIVAL);
+            Vec3 start = server.computeOnServer(state -> player(state).position());
+            Shot thrown = shoot(context, server, ItemUseAnimation.TRIDENT);
+            check(name + " is thrown", thrown.started() && thrown.damage() > 0, thrown);
+            if (enchantment == Enchantments.IMPALING) {
+                check(name + " leaves the hand", server.computeOnServer(state -> heldItem(state).isEmpty()), "");
+                server.runOnServer(state -> state.overworld()
+                        .getEntitiesOfClass(ThrownTrident.class, player(state).getBoundingBox().inflate(32))
+                        .forEach(entity -> player(state).teleportTo(entity.getX(), entity.getY(), entity.getZ())));
+            }
+            context.waitTicks(60);
+            checkParts(server, name + " after pickup", sword, trident);
+            check(name + " loses durability once",
+                    server.computeOnServer(state -> heldItem(state).getDamageValue()) == 1, "");
+            server.runOnServer(state -> player(state).teleportTo(start.x, start.y, start.z));
+        }
+    }
+
+    private void checkOtherHeldUses(ClientGameTestContext context, TestServerContext server) {
+        PartFactory sword = level -> new ItemStack(Items.DIAMOND_SWORD);
+
+        equip(context, server, fused(sword, level -> new ItemStack(Items.SHIELD)), 0, 0, GameType.SURVIVAL);
+        context.getInput().holdKey(options -> options.keyUse);
+        context.waitTicks(10);
+        check("fused shield blocks", server.computeOnServer(state -> player(state).isBlocking()),
+                server.computeOnServer(state -> "offhand=" + player(state).getOffhandItem()));
+        releaseUse(context);
+
+        equip(context, server, fused(sword, level -> new ItemStack(Items.GOLDEN_APPLE)), 0, 0, GameType.SURVIVAL);
+        context.getInput().holdKey(options -> options.keyUse);
+        context.waitTicks(10);
+        check("fused food is eaten", isUsing(context, server, ItemUseAnimation.EAT), "");
+        context.waitTicks(30);
+        releaseUse(context);
+        check("eating leaves the other part", server.computeOnServer(state ->
+                heldItem(state).is(Items.DIAMOND_SWORD) && player(state).hasEffect(MobEffects.REGENERATION)), "");
+
+        equip(context, server, fused(sword, level -> new ItemStack(Items.SPYGLASS)), 0, 0, GameType.SURVIVAL);
+        context.getInput().holdKey(options -> options.keyUse);
+        context.waitTicks(10);
+        check("fused spyglass is used", isUsing(context, server, ItemUseAnimation.SPYGLASS), "");
+        releaseUse(context);
+
+        equip(context, server, fused(sword, level -> new ItemStack(Items.BRUSH)), 0, 0, GameType.SURVIVAL);
+        BlockPos sand = server.computeOnServer(state -> player(state).blockPosition().offset(0, 0, 2));
+        server.runOnServer(state -> state.overworld()
+                .setBlockAndUpdate(sand, Blocks.SUSPICIOUS_SAND.defaultBlockState()));
+        context.getInput().lookAt(sand);
+        context.waitTicks(3);
+        context.getInput().holdKey(options -> options.keyUse);
+        context.waitTicks(120);
+        releaseUse(context);
+        check("fused brush brushes", server.computeOnServer(state ->
+                state.overworld().getBlockState(sand).is(Blocks.SAND)), "");
+    }
+
+    private interface PartFactory {
+        ItemStack create(ServerLevel level);
+    }
+
+    private record Shot(boolean started, float damage, int arrowsUsed, int durabilityUsed) {
+    }
+
+    private static ItemStack enchanted(ServerLevel level, Item item, ResourceKey<Enchantment> enchantment, int power) {
+        ItemStack stack = new ItemStack(item);
+        stack.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchantment), power);
+        return stack;
+    }
+
+    private static PartFactory fused(PartFactory first, PartFactory second) {
+        return level -> FusionData.create(first.create(level), second.create(level), level.registryAccess());
+    }
+
+    /** Empties the inventory, then puts the item in the selected slot and arrows where asked. */
+    private static void equip(ClientGameTestContext context, TestServerContext server, PartFactory item,
+                              int hotbarArrows, int offhandArrows, GameType gameType) {
+        server.runOnServer(state -> {
+            ServerPlayer player = player(state);
+            player.setGameMode(gameType);
+            player.removeAllEffects();
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, item.create(state.overworld()));
+            player.getInventory().setItem(4, new ItemStack(Items.ARROW, hotbarArrows));
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.ARROW, offhandArrows));
+        });
+        selectHotbarSlot(context, server, 0);
+        context.waitTicks(5);
+    }
+
+    /**
+     * Holds the real use key for 30 ticks with a fresh husk five blocks ahead, then releases it.
+     * A null animation means the item is expected to act at once instead of being held.
+     */
+    private static Shot shoot(ClientGameTestContext context, TestServerContext server, ItemUseAnimation animation) {
+        removeMobs(server);
+        runCommand(server, "execute at @p run summon husk ~ ~ ~5 {NoAI:1b,Silent:1b}");
+        lookAt(context, 0.0F, 5.0F);
+        context.waitTicks(5);
+        int arrows = server.computeOnServer(state -> playerInventory(state).countItem(Items.ARROW));
+        int damage = server.computeOnServer(state -> heldItem(state).getDamageValue());
+        boolean started = false;
+        if (animation == null) {
+            context.getInput().pressKey(options -> options.keyUse);
+        } else {
+            context.getInput().holdKey(options -> options.keyUse);
+            context.waitTicks(30);
+            started = isUsing(context, server, animation);
+            context.getInput().releaseKey(options -> options.keyUse);
+        }
+        context.waitTicks(15);
+        Shot shot = new Shot(started,
+                server.computeOnServer(state -> (float) mobs(state).stream()
+                        .mapToDouble(mob -> mob.getMaxHealth() - mob.getHealth()).sum()),
+                arrows - server.computeOnServer(state -> playerInventory(state).countItem(Items.ARROW)),
+                server.computeOnServer(state -> heldItem(state).getDamageValue()) - damage);
+        removeMobs(server);
+        return shot;
+    }
+
+    private static List<Mob> mobs(MinecraftServer state) {
+        return state.overworld().getEntitiesOfClass(Mob.class, player(state).getBoundingBox().inflate(32));
+    }
+
+    private static void removeMobs(TestServerContext server) {
+        server.runOnServer(state -> mobs(state).forEach(Mob::discard));
+    }
+
+    /** True when both sides agree the held item is in use with the given pose. */
+    private static boolean isUsing(ClientGameTestContext context, TestServerContext server,
+                                   ItemUseAnimation animation) {
+        return context.computeOnClient(minecraft -> minecraft.player.isUsingItem()
+                && minecraft.player.getUseItem().getUseAnimation() == animation)
+                && server.computeOnServer(state -> player(state).isUsingItem());
+    }
+
+    private void checkShot(String name, Shot shot, int arrowsUsed, int durabilityUsed) {
+        check(name, shot.started() && shot.damage() > 0 && shot.arrowsUsed() == arrowsUsed
+                && shot.durabilityUsed() == durabilityUsed, shot);
+    }
+
+    /** The held item must still be one fused item whose stored parts are exactly the originals. */
+    private void checkParts(TestServerContext server, String name, PartFactory first, PartFactory second) {
+        check(name + " keeps both parts", server.computeOnServer(state -> {
+            ServerLevel level = state.overworld();
+            ItemStack expected = fused(first, second).create(level);
+            return playerInventory(state).countItem(FuseItems.FUSED_ITEM) == 1
+                    && heldItem(state).getEnchantments().equals(expected.getEnchantments())
+                    && FusionData.read(heldItem(state), level.registryAccess())
+                    .map(parts -> ItemStack.isSameItemSameComponents(parts.first(), first.create(level))
+                            && ItemStack.isSameItemSameComponents(parts.second(), second.create(level)))
+                    .orElse(false);
+        }), server.computeOnServer(state -> heldItem(state).toString()));
+    }
+
+    private void check(String name, boolean passed, Object detail) {
+        String line = (passed ? "PASS " : "FAIL ") + name + " " + detail;
+        System.out.println("[held-use] " + line);
+        if (!passed) {
+            failures.add(line);
         }
     }
 
@@ -233,29 +477,18 @@ public final class FusedItemClientGameTest implements FabricClientGameTest {
         context.waitTicks(2);
     }
 
-    private static void startUsingHeldItem(ClientGameTestContext context) {
-        context.runOnClient(minecraft -> {
-            minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
-            // Keep the held item in its using pose even if the client side of the prediction did
-            // not start the animation on its own.
-            if (!minecraft.player.isUsingItem()) {
-                minecraft.player.startUsingItem(InteractionHand.MAIN_HAND);
-            }
-        });
-        context.waitTicks(2);
+    private static void releaseUse(ClientGameTestContext context) {
+        context.getInput().releaseKey(options -> options.keyUse);
+        context.waitTicks(5);
     }
 
-    private static void stopUsingHeldItem(ClientGameTestContext context) {
-        context.runOnClient(minecraft -> {
-            minecraft.gameMode.releaseUsingItem(minecraft.player);
-            minecraft.player.stopUsingItem();
-        });
-    }
-
-    private static void sneak(ClientGameTestContext context, TestServerContext server, boolean sneaking) {
-        context.runOnClient(minecraft -> minecraft.player.setShiftKeyDown(sneaking));
-        server.runOnServer(state -> player(state).setShiftKeyDown(sneaking));
-        context.waitTicks(2);
+    private static void sneakUse(ClientGameTestContext context) {
+        context.getInput().holdKey(options -> options.keyShift);
+        context.waitTicks(3);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(3);
+        context.getInput().releaseKey(options -> options.keyShift);
+        context.waitTicks(5);
     }
 
     private static void selectHotbarSlot(ClientGameTestContext context, TestServerContext server, int slot) {

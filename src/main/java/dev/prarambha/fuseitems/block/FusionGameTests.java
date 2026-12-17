@@ -15,11 +15,15 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
@@ -27,18 +31,22 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
+
 public final class FusionGameTests {
     @GameTest(maxTicks = 5)
     public void fusesAndSplitsCombatAndToolPairs(GameTestHelper helper) {
-        TableFixture fixture = table(helper);
+        // Creative players can draw a bow without any arrow being found, which would hide a broken lookup.
+        TableFixture fixture = table(helper, GameType.SURVIVAL);
+        fixture.player().experienceLevel = 9;
 
         ItemStack swordBow = fuse(fixture, Items.WOODEN_SWORD, Items.BOW);
         helper.assertTrue(swordBow.is(FuseItems.FUSED_ITEM), "Sword-bow fusion should produce a fused item");
         helper.assertTrue(swordBow.getUseAnimation() == ItemUseAnimation.BOW,
                 "Sword-bow fusion should retain the bow use action");
         Player player = fixture.player();
-        player.getInventory().add(new ItemStack(Items.ARROW));
         player.setItemInHand(InteractionHand.MAIN_HAND, swordBow.copy());
+        player.getInventory().add(new ItemStack(Items.ARROW));
         InteractionResult bowUse = swordBow.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertTrue(bowUse.consumesAction() && player.isUsingItem(),
                 "Sword-bow fusion should start bow use");
@@ -107,6 +115,46 @@ public final class FusionGameTests {
                         stack.is(Items.WOODEN_AXE) && stack.getDamageValue() == 18
                                 && stack.getEnchantments().getLevel(unbreaking) == 1),
                 "Split axe should retain its enchantment and receive only the fusion wear");
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 5)
+    public void loadedArrowsAndBundleContentsAreNeitherLostNorDuplicated(GameTestHelper helper) {
+        TableFixture fixture = table(helper);
+        Player player = fixture.player();
+        var registries = helper.getLevel().registryAccess();
+        var loaded = ChargedProjectiles.ofNonEmpty(List.of(new ItemStack(Items.ARROW)));
+
+        ItemStack crossbow = new ItemStack(Items.CROSSBOW);
+        crossbow.set(DataComponents.CHARGED_PROJECTILES, loaded);
+        ItemStack pair = FusionData.create(new ItemStack(Items.CROSSBOW), crossbow, registries);
+        FusionData.swap(pair, registries);
+        helper.assertTrue(!CrossbowItem.isCharged(pair), "Swapping should activate the empty crossbow");
+        FusionData.swap(pair, registries);
+        helper.assertTrue(CrossbowItem.isCharged(pair), "Swapping back should find the loaded crossbow");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, pair);
+        pair.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        split(fixture, pair, Items.CROSSBOW, Items.CROSSBOW);
+        helper.assertTrue(!player.getInventory().contains(CrossbowItem::isCharged),
+                "A crossbow fused while loaded and then shot should split unloaded");
+        player.getInventory().clearContent();
+
+        ItemStack swordCrossbow = fuse(fixture, Items.WOODEN_SWORD, Items.CROSSBOW);
+        swordCrossbow.set(DataComponents.CHARGED_PROJECTILES, loaded);
+        split(fixture, swordCrossbow, Items.WOODEN_SWORD, Items.CROSSBOW);
+        helper.assertTrue(player.getInventory().contains(CrossbowItem::isCharged),
+                "A crossbow loaded after fusing should split loaded");
+
+        ItemStack bundle = new ItemStack(Items.BUNDLE);
+        bundle.set(DataComponents.BUNDLE_CONTENTS,
+                new BundleContents(List.of(ItemStackTemplate.fromNonEmptyStack(new ItemStack(Items.DIAMOND)))));
+        ItemStack swordBundle = FusionData.create(new ItemStack(Items.WOODEN_SWORD), bundle, registries);
+        swordBundle.onUseTick(helper.getLevel(), player, swordBundle.getUseDuration(player));
+        helper.assertTrue(swordBundle.get(DataComponents.BUNDLE_CONTENTS).isEmpty()
+                        && FusionData.read(swordBundle, registries).orElseThrow().second()
+                        .get(DataComponents.BUNDLE_CONTENTS).isEmpty(),
+                "Emptying a fused bundle should also empty the stored bundle");
         helper.succeed();
     }
 
