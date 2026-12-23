@@ -15,6 +15,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -171,6 +172,24 @@ public final class FusionGameTests {
         helper.assertTrue(eaten.is(Items.IRON_SWORD),
                 "Eating a fused food should return the non-food part instead of deleting it");
         helper.succeed();
+    }
+
+    @GameTest(maxTicks = 40)
+    public void thrownFusedItemsDropWhereTheyLand(GameTestHelper helper) {
+        var level = helper.getLevel();
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.getAbilities().instabuild = false;
+        helper.setBlock(new BlockPos(3, 1, 1), Blocks.STONE);
+        ItemStack fused = FusionData.create(new ItemStack(Items.SNOWBALL),
+                new ItemStack(Items.WOODEN_SWORD), level.registryAccess());
+
+        Snowball snowball = new Snowball(level, player, fused.copy());
+        snowball.setPos(Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 1, 1))));
+        snowball.shoot(1.0, 0.0, 0.0, 1.0F, 0.0F);
+        level.addFreshEntity(snowball);
+
+        // The throw consumes the fused stack, so the item entity at the wall is what keeps it.
+        helper.succeedWhen(() -> helper.assertItemEntityPresent(FuseItems.FUSED_ITEM));
     }
 
     @GameTest(maxTicks = 5)
